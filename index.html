@@ -104,6 +104,8 @@
                 <button onclick="setupAnalysis('anova')" class="w-full text-left px-4 py-2 mb-1 rounded hover:bg-slate-700 text-slate-300 transition-colors"><i class="fa-solid fa-chart-pie w-6"></i> ANOVA <span class="text-[10px] text-slate-500 block ml-6">(限人口學 x 構面)</span></button>
                 <button onclick="setupAnalysis('correlation')" class="w-full text-left px-4 py-2 mb-1 rounded hover:bg-slate-700 text-slate-300 transition-colors"><i class="fa-solid fa-link w-6"></i> 相關性分析</button>
                 <button onclick="setupAnalysis('regression')" class="w-full text-left px-4 py-2 mb-1 rounded hover:bg-slate-700 text-slate-300 transition-colors"><i class="fa-solid fa-chart-line w-6"></i> 多元迴歸分析</button>
+                <button onclick="setupAnalysis('moderation')" class="w-full text-left px-4 py-2 mb-1 rounded hover:bg-slate-700 text-slate-300 transition-colors"><i class="fa-solid fa-sliders w-6"></i> 調節作用 (Moderation)</button>
+                <button onclick="setupAnalysis('mediation')" class="w-full text-left px-4 py-2 mb-1 rounded hover:bg-slate-700 text-slate-300 transition-colors"><i class="fa-solid fa-diagram-project w-6"></i> 中介效果 (Mediation)</button>
             </div>
         </aside>
 
@@ -557,6 +559,28 @@
                         <button onclick="executeAnalysis()" class="px-6 py-2 h-10 self-end mb-1 bg-blue-600 hover:bg-blue-700 text-white rounded shadow transition-colors font-medium">執行迴歸分析</button>
                     `;
                 }
+                else if (type === 'moderation') {
+                    titleEl.innerHTML = '<i class="fa-solid fa-sliders text-blue-600 mr-2"></i>調節作用分析 (Moderation)';
+                    descEl.innerText = '以階層迴歸分析 (含變項中心化) 檢驗調節變項 (W) 是否改變自變項 (X) 對依變項 (Y) 的影響強度或方向，並繪製簡單斜率交互作用圖。';
+                    if(constructVars.length < 3) ctrlEl.innerHTML = `<p class="text-red-500 font-bold">至少需要設定 3 個研究構面 (X、W、Y) 才能進行調節作用分析。</p>`;
+                    else ctrlEl.innerHTML = `
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-blue-700">自變項 X (限構面)</label><select id="mod-x" class="w-full border border-blue-300 rounded p-2 bg-blue-50 shadow-sm">${constructOptions}</select></div>
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-amber-700">調節變項 W (限構面)</label><select id="mod-w" class="w-full border border-amber-300 rounded p-2 bg-amber-50 shadow-sm">${constructOptions}</select></div>
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-emerald-700">依變項 Y (限構面)</label><select id="mod-y" class="w-full border border-emerald-300 rounded p-2 bg-emerald-50 shadow-sm">${constructOptions}</select></div>
+                        <button onclick="executeAnalysis()" class="px-6 py-2 h-10 mt-6 bg-blue-600 hover:bg-blue-700 text-white rounded shadow transition-colors font-medium">執行調節作用分析</button>
+                    `;
+                }
+                else if (type === 'mediation') {
+                    titleEl.innerHTML = '<i class="fa-solid fa-diagram-project text-blue-600 mr-2"></i>中介效果分析 (Mediation)';
+                    descEl.innerText = '依據 Baron & Kenny (1986) 階層迴歸程序與 Sobel Test 檢驗中介變項 (M) 在自變項 (X) 與依變項 (Y) 之間的中介傳遞效果。';
+                    if(constructVars.length < 3) ctrlEl.innerHTML = `<p class="text-red-500 font-bold">至少需要設定 3 個研究構面 (X、M、Y) 才能進行中介效果分析。</p>`;
+                    else ctrlEl.innerHTML = `
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-blue-700">自變項 X (限構面)</label><select id="med-x" class="w-full border border-blue-300 rounded p-2 bg-blue-50 shadow-sm">${constructOptions}</select></div>
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-purple-700">中介變項 M (限構面)</label><select id="med-m" class="w-full border border-purple-300 rounded p-2 bg-purple-50 shadow-sm">${constructOptions}</select></div>
+                        <div class="flex-1 min-w-[180px]"><label class="block text-sm font-medium mb-1 text-emerald-700">依變項 Y (限構面)</label><select id="med-y" class="w-full border border-emerald-300 rounded p-2 bg-emerald-50 shadow-sm">${constructOptions}</select></div>
+                        <button onclick="executeAnalysis()" class="px-6 py-2 h-10 mt-6 bg-blue-600 hover:bg-blue-700 text-white rounded shadow transition-colors font-medium">執行中介效果分析</button>
+                    `;
+                }
             } catch (err) {
                 showError("介面載入錯誤：" + err.message);
             }
@@ -576,6 +600,8 @@
                     case 'anova': runAnova(); break;
                     case 'correlation': runCorrelation(); break;
                     case 'regression': runRegression(); break;
+                    case 'moderation': runModeration(); break;
+                    case 'mediation': runMediation(); break;
                 }
             } catch (err) {
                 showError("分析執行失敗：" + err.message);
@@ -1732,6 +1758,522 @@
 
             saveToHistory(html);
             document.getElementById('prof-message').innerHTML = `迴歸分析表、路徑分析圖與完美的論文口吻解讀皆已完成！你可以直接將這段文字與報表、圖片複製進你的 Word 檔中！`;
+        }
+
+        // --- 共用內部工具：配對擷取三個構面之有效樣本分數 (Listwise Deletion) ---
+        function getTripletConstructData(c1, c2, c3) {
+            let v1 = [], v2 = [], v3 = [];
+            const calcRowMean = (row, cName) => {
+                let sum = 0;
+                for (let item of constructItemMapping[cName]) {
+                    let v = parseFloat(row[item]);
+                    if (isNaN(v)) return null;
+                    sum += v;
+                }
+                return sum / constructItemMapping[cName].length;
+            };
+            rawData.forEach(row => {
+                let s1 = calcRowMean(row, c1);
+                let s2 = calcRowMean(row, c2);
+                let s3 = calcRowMean(row, c3);
+                if (s1 !== null && s2 !== null && s3 !== null) {
+                    v1.push(s1);
+                    v2.push(s2);
+                    v3.push(s3);
+                }
+            });
+            return { v1, v2, v3, n: v1.length };
+        }
+
+        // --- 共用內部工具：最小平方法 (OLS) 迴歸運算核心 (供調節與中介分析使用) ---
+        function fitOLSModel(XMat, yArr) {
+            const n = yArr.length;
+            const p = XMat[0].length; // 含截距項
+            const k = p - 1;
+            if (n <= p) throw new Error(`有效樣本數 (N=${n}) 不足以估計包含 ${k} 個預測變項之迴歸模型`);
+
+            const transpose = (M) => M[0].map((_, c) => M.map(r => r[c]));
+            const multiply = (A, B) => A.map(row => B[0].map((_, c) => row.reduce((sum, v, i) => sum + v * B[i][c], 0)));
+            const invert = (M) => {
+                const size = M.length;
+                let a = M.map(r => [...r]);
+                let I = Array.from({ length: size }, (_, i) => Array.from({ length: size }, (_, j) => (i === j ? 1 : 0)));
+                for (let i = 0; i < size; i++) {
+                    let pivot = i;
+                    for (let j = i + 1; j < size; j++) {
+                        if (Math.abs(a[j][i]) > Math.abs(a[pivot][i])) pivot = j;
+                    }
+                    if (Math.abs(a[pivot][i]) < 1e-12) throw new Error("變項間存在高度共線性，無法計算迴歸係數反矩陣");
+                    if (pivot !== i) {
+                        [a[i], a[pivot]] = [a[pivot], a[i]];
+                        [I[i], I[pivot]] = [I[pivot], I[i]];
+                    }
+                    const div = a[i][i];
+                    for (let j = 0; j < size; j++) { a[i][j] /= div; I[i][j] /= div; }
+                    for (let j = 0; j < size; j++) {
+                        if (i !== j) {
+                            const f = a[j][i];
+                            for (let c = 0; c < size; c++) { a[j][c] -= f * a[i][c]; I[j][c] -= f * I[i][c]; }
+                        }
+                    }
+                }
+                return I;
+            };
+
+            const YCol = yArr.map(v => [v]);
+            const XT = transpose(XMat);
+            const XT_X = multiply(XT, XMat);
+            const XT_X_inv = invert(XT_X);
+            const XT_Y = multiply(XT, YCol);
+            const BMat = multiply(XT_X_inv, XT_Y);
+            const B = BMat.map(r => r[0]);
+
+            const yHat = multiply(XMat, BMat).map(r => r[0]);
+            const yMean = mean(yArr);
+            let SST = 0, SSR = 0;
+            for (let i = 0; i < n; i++) {
+                SST += Math.pow(yArr[i] - yMean, 2);
+                SSR += Math.pow(yArr[i] - yHat[i], 2);
+            }
+            const r2 = SST > 0 ? 1 - (SSR / SST) : 0;
+            const adjR2 = 1 - ((SSR / (n - k - 1)) / (SST / (n - 1)));
+            const dfReg = k;
+            const dfRes = n - k - 1;
+            const msReg = (SST - SSR) / dfReg;
+            const msRes = SSR / dfRes;
+            const fStat = msRes > 0 ? msReg / msRes : 0;
+            const pF = 1 - jStat.centralF.cdf(fStat, dfReg, dfRes);
+
+            const varB = XT_X_inv.map(row => row.map(v => v * msRes));
+            const sdY = std(yArr);
+
+            let SE = [], t = [], pVal = [], beta = [];
+            for (let j = 0; j < p; j++) {
+                const se_j = Math.sqrt(Math.max(0, varB[j][j]));
+                const t_j = se_j > 0 ? B[j] / se_j : 0;
+                const p_j = jStat.ttest(Math.abs(t_j), dfRes, 2);
+                SE.push(se_j);
+                t.push(t_j);
+                pVal.push(p_j);
+                if (j === 0) {
+                    beta.push(NaN);
+                } else {
+                    const sdXj = std(XMat.map(row => row[j]));
+                    beta.push(sdY > 0 ? B[j] * (sdXj / sdY) : 0);
+                }
+            }
+
+            return { B, SE, beta, t, p: pVal, varB, r2, adjR2, fStat, pF, SSR, SST, dfReg, dfRes, n, k };
+        }
+
+        // --- 調節作用分析 (Moderation Analysis: 階層迴歸 + 變項中心化 + 簡單斜率檢定與繪圖) ---
+        function runModeration() {
+            const xName = document.getElementById('mod-x').value;
+            const wName = document.getElementById('mod-w').value;
+            const yName = document.getElementById('mod-y').value;
+
+            if (xName === wName || xName === yName || wName === yName) {
+                throw new Error("自變項 (X)、調節變項 (W) 與依變項 (Y) 必須為三個不同的構面");
+            }
+
+            const { v1: xArr, v2: wArr, v3: yArr, n } = getTripletConstructData(xName, wName, yName);
+            if (n < 6) throw new Error(`有效樣本數 (N=${n}) 過少，無法執行調節作用分析`);
+
+            // 中心化 (Mean-Centering) 以降低共線性
+            const meanX = mean(xArr), sdX = std(xArr);
+            const meanW = mean(wArr), sdW = std(wArr);
+            if (sdX === 0 || sdW === 0) throw new Error("自變項或調節變項之標準差為 0，無法進行調節分析");
+
+            const xc = xArr.map(v => v - meanX);
+            const wc = wArr.map(v => v - meanW);
+            const xw = xc.map((v, i) => v * wc[i]);
+
+            // 模式一：主效果 (X_c, W_c -> Y)
+            const X1 = xc.map((v, i) => [1, v, wc[i]]);
+            const m1 = fitOLSModel(X1, yArr);
+
+            // 模式二：加入交互作用項 (X_c, W_c, X_c*W_c -> Y)
+            const X2 = xc.map((v, i) => [1, v, wc[i], xw[i]]);
+            const m2 = fitOLSModel(X2, yArr);
+
+            // 計算 ΔR² 與 ΔF
+            const deltaR2 = m2.r2 - m1.r2;
+            const msRes2 = m2.SSR / m2.dfRes;
+            const deltaF = msRes2 > 0 ? ((m1.SSR - m2.SSR) / 1) / msRes2 : 0;
+            const pDeltaF = 1 - jStat.centralF.cdf(Math.max(0, deltaF), 1, m2.dfRes);
+
+            // 簡單斜率檢定 (Simple Slopes at W = -1 SD, 0, +1 SD)
+            const calcSimpleSlope = (wVal) => {
+                const slope = m2.B[1] + m2.B[3] * wVal;
+                const varSlope = m2.varB[1][1] + (wVal * wVal) * m2.varB[3][3] + 2 * wVal * m2.varB[1][3];
+                const seSlope = Math.sqrt(Math.max(0, varSlope));
+                const tSlope = seSlope > 0 ? slope / seSlope : 0;
+                const pSlope = jStat.ttest(Math.abs(tSlope), m2.dfRes, 2);
+                return { slope, se: seSlope, t: tSlope, p: pSlope };
+            };
+            const slopeLowW = calcSimpleSlope(-sdW);
+            const slopeMeanW = calcSimpleSlope(0);
+            const slopeHighW = calcSimpleSlope(sdW);
+
+            // --- 產出 APA 7th 學術報表 ---
+            let html = `<div class="table-title">表4.${globalTableIndex++} 【${wName}】對【${xName}】與【${yName}】關係之調節作用階層迴歸摘要表 (N=${n})</div>`;
+            html += `<table class="academic-table"><thead><tr><th rowspan="2">預測變項</th><th colspan="4">模式一 (主效果)</th><th colspan="4">模式二 (交互作用)</th></tr><tr><th>B</th><th>SE</th><th>β</th><th>t 值</th><th>B</th><th>SE</th><th>β</th><th>t 值</th></tr></thead><tbody>`;
+
+            html += `<tr><td style="text-align:left;">(常數項)</td><td>${m1.B[0].toFixed(3)}</td><td>${m1.SE[0].toFixed(3)}</td><td>-</td><td>${m1.t[0].toFixed(2)}${getStars(m1.p[0])}</td><td>${m2.B[0].toFixed(3)}</td><td>${m2.SE[0].toFixed(3)}</td><td>-</td><td>${m2.t[0].toFixed(2)}${getStars(m2.p[0])}</td></tr>`;
+            html += `<tr><td style="text-align:left;">${xName} (X)</td><td>${m1.B[1].toFixed(3)}</td><td>${m1.SE[1].toFixed(3)}</td><td>${formatFloatAPA(m1.beta[1], 3)}</td><td>${m1.t[1].toFixed(2)}${getStars(m1.p[1])}</td><td>${m2.B[1].toFixed(3)}</td><td>${m2.SE[1].toFixed(3)}</td><td>${formatFloatAPA(m2.beta[1], 3)}</td><td>${m2.t[1].toFixed(2)}${getStars(m2.p[1])}</td></tr>`;
+            html += `<tr><td style="text-align:left;">${wName} (W)</td><td>${m1.B[2].toFixed(3)}</td><td>${m1.SE[2].toFixed(3)}</td><td>${formatFloatAPA(m1.beta[2], 3)}</td><td>${m1.t[2].toFixed(2)}${getStars(m1.p[2])}</td><td>${m2.B[2].toFixed(3)}</td><td>${m2.SE[2].toFixed(3)}</td><td>${formatFloatAPA(m2.beta[2], 3)}</td><td>${m2.t[2].toFixed(2)}${getStars(m2.p[2])}</td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>${xName} × ${wName} (交互作用項)</strong></td><td>-</td><td>-</td><td>-</td><td>-</td><td><strong>${m2.B[3].toFixed(3)}</strong></td><td>${m2.SE[3].toFixed(3)}</td><td><strong>${formatFloatAPA(m2.beta[3], 3)}</strong></td><td><strong>${m2.t[3].toFixed(2)}${getStars(m2.p[3])}</strong></td></tr>`;
+
+            // 模型摘要列
+            html += `<tr><td style="border-top:1px solid black; text-align:left;"><strong>R²</strong></td><td colspan="4" style="border-top:1px solid black;">${formatFloatAPA(m1.r2, 3)}</td><td colspan="4" style="border-top:1px solid black;">${formatFloatAPA(m2.r2, 3)}</td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>Adj. R²</strong></td><td colspan="4">${formatFloatAPA(m1.adjR2, 3)}</td><td colspan="4">${formatFloatAPA(m2.adjR2, 3)}</td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>F 值</strong></td><td colspan="4">${m1.fStat.toFixed(2)}${getStars(m1.pF)}</td><td colspan="4">${m2.fStat.toFixed(2)}${getStars(m2.pF)}</td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>ΔR²</strong></td><td colspan="4">${formatFloatAPA(m1.r2, 3)}</td><td colspan="4"><strong>${formatFloatAPA(deltaR2, 3)}</strong></td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>ΔF 值</strong></td><td colspan="4">${m1.fStat.toFixed(2)}${getStars(m1.pF)}</td><td colspan="4"><strong>${deltaF.toFixed(2)}${getStars(pDeltaF)} (p = ${formatPValue(pDeltaF)})</strong></td></tr>`;
+            html += `</tbody></table><div class="table-note">註：依變項為【${yName}】；自變項與調節變項於投入模型前皆已進行平均數中心化 (Mean-Centering) 處理；* p < .05, ** p < .01, *** p < .001。</div>`;
+
+            // 表2：簡單斜率檢定表
+            html += `<div class="table-title" style="margin-top: 18pt;">表4.${globalTableIndex++} 不同【${wName}】水準下【${xName}】對【${yName}】之簡單斜率檢定摘要表</div>`;
+            html += `<table class="academic-table"><thead><tr><th>調節變項水準 (${wName})</th><th>簡單斜率 (B)</th><th>標準誤 (SE)</th><th>t 值</th><th>p 值</th></tr></thead><tbody>`;
+            html += `<tr><td style="text-align:left;">低水準 (-1 SD = ${(meanW - sdW).toFixed(2)})</td><td>${slopeLowW.slope.toFixed(3)}</td><td>${slopeLowW.se.toFixed(3)}</td><td>${slopeLowW.t.toFixed(2)}${getStars(slopeLowW.p)}</td><td>${formatPValue(slopeLowW.p)}</td></tr>`;
+            html += `<tr><td style="text-align:left;">平均水準 (Mean = ${meanW.toFixed(2)})</td><td>${slopeMeanW.slope.toFixed(3)}</td><td>${slopeMeanW.se.toFixed(3)}</td><td>${slopeMeanW.t.toFixed(2)}${getStars(slopeMeanW.p)}</td><td>${formatPValue(slopeMeanW.p)}</td></tr>`;
+            html += `<tr><td style="text-align:left;">高水準 (+1 SD = ${(meanW + sdW).toFixed(2)})</td><td>${slopeHighW.slope.toFixed(3)}</td><td>${slopeHighW.se.toFixed(3)}</td><td>${slopeHighW.t.toFixed(2)}${getStars(slopeHighW.p)}</td><td>${formatPValue(slopeHighW.p)}</td></tr>`;
+            html += `</tbody></table><div class="table-note">註：* p < .05, ** p < .01, *** p < .001。</div>`;
+
+            // 學術解讀段落
+            const isModSig = m2.p[3] < 0.05;
+            const modDir = m2.B[3] > 0 ? "正向強化調節作用" : "負向弱化（緩衝）調節作用";
+            const modText = isModSig
+                ? `達統計上之顯著水準（B = ${m2.B[3].toFixed(3)}, β = ${formatFloatAPA(m2.beta[3], 3)}, t = ${m2.t[3].toFixed(2)}, p = ${formatPValue(m2.p[3])}），且模型解釋變異量顯著增加（ΔR² = ${formatFloatAPA(deltaR2, 3)}, ΔF = ${deltaF.toFixed(2)}, p = ${formatPValue(pDeltaF)}），顯示【${wName}】對【${xName}】與【${yName}】之關係具有顯著之${modDir}。進一步透過簡單斜率分析（表 4.${globalTableIndex-1}）可知，當【${wName}】處於高水準（+1 SD）時，【${xName}】對【${yName}】之影響斜率為 ${slopeHighW.slope.toFixed(3)}（p = ${formatPValue(slopeHighW.p)}）；而當【${wName}】處於低水準（-1 SD）時，其影響斜率為 ${slopeLowW.slope.toFixed(3)}（p = ${formatPValue(slopeLowW.p)}）`
+                : `未達統計上之顯著水準（B = ${m2.B[3].toFixed(3)}, β = ${formatFloatAPA(m2.beta[3], 3)}, t = ${m2.t[3].toFixed(2)}, p = ${formatPValue(m2.p[3])}；ΔR² = ${formatFloatAPA(deltaR2, 3)}, ΔF = ${deltaF.toFixed(2)}, p = ${formatPValue(pDeltaF)}），顯示【${wName}】在【${xName}】與【${yName}】之間並無顯著之調節效果，亦即無論【${wName}】之高低，【${xName}】對【${yName}】之影響趨勢皆大致一致`;
+
+            html += `<p style="text-indent: 2em; margin-top: 12pt; margin-bottom: 24pt; line-height: 1.5;">表 4.${globalTableIndex-2} 為檢驗【${wName}】在【${xName}】對【${yName}】影響路徑中之調節作用分析結果。為避免交互作用項引起多元共線性問題，本研究先將自變項與調節變項進行平均數中心化處理後再求取乘積項，並採階層迴歸分析進行檢定。結果顯示，在模式二投入「${xName} × ${wName}」交互作用項後，其迴歸係數${modText}。此實證結果有助於界定研究變項關係成立之邊界條件（Boundary Conditions），提供實務管理者因地制宜之參考依據。</p>`;
+
+            // --- 繪製簡單斜率交互作用圖 ---
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 720;
+                canvas.height = 420;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const padL = 95, padR = 60, padT = 60, padB = 80;
+                const plotW = canvas.width - padL - padR;
+                const plotH = canvas.height - padT - padB;
+
+                // 計算四個端點預測值 Y_hat
+                const pred = (xOff, wOff) => m2.B[0] + m2.B[1] * xOff + m2.B[2] * wOff + m2.B[3] * xOff * wOff;
+                const yLowX_LowW = pred(-sdX, -sdW);
+                const yHighX_LowW = pred(sdX, -sdW);
+                const yLowX_HighW = pred(-sdX, sdW);
+                const yHighX_HighW = pred(sdX, sdW);
+
+                const pts = [yLowX_LowW, yHighX_LowW, yLowX_HighW, yHighX_HighW];
+                let yMin = Math.min(...pts);
+                let yMax = Math.max(...pts);
+                const ySpan = Math.max(0.4, yMax - yMin);
+                yMin = Math.floor((yMin - ySpan * 0.25) * 10) / 10;
+                yMax = Math.ceil((yMax + ySpan * 0.25) * 10) / 10;
+
+                const mapY = (val) => padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+                const x1Pos = padL + plotW * 0.2;
+                const x2Pos = padL + plotW * 0.8;
+
+                // 標題
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 18px "標楷體", "Times New Roman"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`【${wName}】之調節效果交互作用圖`, canvas.width / 2, 28);
+
+                // 格線與 Y 軸刻度
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                const ticks = 5;
+                ctx.font = '14px "Times New Roman"';
+                ctx.fillStyle = '#334155';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (let i = 0; i <= ticks; i++) {
+                    const yVal = yMin + ((yMax - yMin) * i) / ticks;
+                    const py = mapY(yVal);
+                    ctx.beginPath();
+                    ctx.moveTo(padL, py);
+                    ctx.lineTo(padL + plotW, py);
+                    ctx.stroke();
+                    ctx.fillText(yVal.toFixed(2), padL - 10, py);
+                }
+
+                // 座標軸
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(padL, padT);
+                ctx.lineTo(padL, padT + plotH);
+                ctx.lineTo(padL + plotW, padT + plotH);
+                ctx.stroke();
+
+                // Y 軸與 X 軸標籤
+                ctx.save();
+                ctx.translate(28, padT + plotH / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 16px "標楷體", "Times New Roman"';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(yName, 0, 0);
+                ctx.restore();
+
+                ctx.textAlign = 'center';
+                ctx.font = '15px "標楷體", "Times New Roman"';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(`低 ${xName} (-1 SD)`, x1Pos, padT + plotH + 25);
+                ctx.fillText(`高 ${xName} (+1 SD)`, x2Pos, padT + plotH + 25);
+
+                // 畫線：低 W (虛線，橘紅色)
+                ctx.strokeStyle = '#dc2626';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(x1Pos, mapY(yLowX_LowW));
+                ctx.lineTo(x2Pos, mapY(yHighX_LowW));
+                ctx.stroke();
+
+                // 畫線：高 W (實線，深藍色)
+                ctx.strokeStyle = '#1d4ed8';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(x1Pos, mapY(yLowX_HighW));
+                ctx.lineTo(x2Pos, mapY(yHighX_HighW));
+                ctx.stroke();
+
+                // 畫端點圓點與數值
+                const drawPoint = (px, py, color, label, offsetY) => {
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 5, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.font = 'bold 13px "Times New Roman"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(label, px, py + offsetY);
+                };
+                drawPoint(x1Pos, mapY(yLowX_HighW), '#1d4ed8', yLowX_HighW.toFixed(2), -14);
+                drawPoint(x2Pos, mapY(yHighX_HighW), '#1d4ed8', yHighX_HighW.toFixed(2), -14);
+                drawPoint(x1Pos, mapY(yLowX_LowW), '#dc2626', yLowX_LowW.toFixed(2), 18);
+                drawPoint(x2Pos, mapY(yHighX_LowW), '#dc2626', yHighX_LowW.toFixed(2), 18);
+
+                // 圖例 (底部置中)
+                const legY = canvas.height - 22;
+                ctx.strokeStyle = '#1d4ed8';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([]);
+                ctx.beginPath(); ctx.moveTo(160, legY); ctx.lineTo(200, legY); ctx.stroke();
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '14px "標楷體", "Times New Roman"';
+                ctx.textAlign = 'left';
+                ctx.fillText(`高 ${wName} (+1 SD)`, 208, legY);
+
+                ctx.strokeStyle = '#dc2626';
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath(); ctx.moveTo(410, legY); ctx.lineTo(450, legY); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillText(`低 ${wName} (-1 SD)`, 458, legY);
+
+                const imgData = canvas.toDataURL('image/png');
+                if (typeof window.globalFigIndex === 'undefined') window.globalFigIndex = 1;
+                html += `<div class="table-title" style="margin-top: 16pt;">圖4.${window.globalFigIndex++} 【${wName}】對【${xName}】與【${yName}】關係之調節效果交互作用圖</div>`;
+                html += `<div style="text-align: center; margin-bottom: 24pt;"><img src="${imgData}" style="max-width: 100%; height: auto; border: 1px solid #ccc; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" alt="調節效果交互作用圖" /></div>`;
+            } catch (e) {
+                console.error("繪製調節交互作用圖失敗: ", e);
+            }
+
+            saveToHistory(html);
+            document.getElementById('prof-message').innerHTML = `調節作用分析完成！系統已自動執行變項中心化以降低共線性，並產出完整的階層迴歸表、簡單斜率檢定表與交互作用圖，可直接匯出至 Word 論文中使用！`;
+        }
+
+        // --- 中介效果分析 (Mediation Analysis: Baron & Kenny 四步驟 + Sobel Test + 路徑圖) ---
+        function runMediation() {
+            const xName = document.getElementById('med-x').value;
+            const mName = document.getElementById('med-m').value;
+            const yName = document.getElementById('med-y').value;
+
+            if (xName === mName || xName === yName || mName === yName) {
+                throw new Error("自變項 (X)、中介變項 (M) 與依變項 (Y) 必須為三個不同的構面");
+            }
+
+            const { v1: xArr, v2: mArr, v3: yArr, n } = getTripletConstructData(xName, mName, yName);
+            if (n < 6) throw new Error(`有效樣本數 (N=${n}) 過少，無法執行中介效果分析`);
+
+            // 模式一 (Path c, 總效果): X -> Y
+            const X_only = xArr.map(v => [1, v]);
+            const modC = fitOLSModel(X_only, yArr);
+
+            // 模式二 (Path a): X -> M
+            const modA = fitOLSModel(X_only, mArr);
+
+            // 模式三 (Path c' 與 Path b): X, M -> Y
+            const X_M = xArr.map((v, i) => [1, v, mArr[i]]);
+            const modB = fitOLSModel(X_M, yArr);
+
+            // 路徑係數整理
+            const c = modC.B[1], seC = modC.SE[1], betaC = modC.beta[1], tC = modC.t[1], pC = modC.p[1];
+            const a = modA.B[1], seA = modA.SE[1], betaA = modA.beta[1], tA = modA.t[1], pA = modA.p[1];
+            const cPrime = modB.B[1], seCPrime = modB.SE[1], betaCPrime = modB.beta[1], tCPrime = modB.t[1], pCPrime = modB.p[1];
+            const b = modB.B[2], seB = modB.SE[2], betaB = modB.beta[2], tB = modB.t[2], pB = modB.p[2];
+
+            // 間接效果與 Sobel Test
+            const indirectB = a * b;
+            const indirectBeta = betaA * betaB;
+            const sobelSE = Math.sqrt(Math.pow(b * seA, 2) + Math.pow(a * seB, 2));
+            const sobelZ = sobelSE > 0 ? indirectB / sobelSE : 0;
+            const sobelP = 2 * (1 - jStat.normal.cdf(Math.abs(sobelZ), 0, 1));
+
+            // 判斷中介類型
+            let medType = "無顯著中介效果";
+            let medDetail = "";
+            const isIndirectSig = (pA < 0.05 && pB < 0.05 && sobelP < 0.05);
+            if (isIndirectSig) {
+                if (pCPrime >= 0.05) {
+                    medType = "完全中介效果 (Full Mediation)";
+                    medDetail = `投入中介變項【${mName}】後，【${xName}】對【${yName}】之直接效果轉為不顯著（c' = ${cPrime.toFixed(3)}, p = ${formatPValue(pCPrime)}），顯示【${mName}】在兩者之間扮演「完全中介」之關鍵角色`;
+                } else if (Math.abs(cPrime) < Math.abs(c) && (c * indirectB > 0)) {
+                    const propPct = Math.abs(c) > 1e-6 ? ((indirectB / c) * 100).toFixed(1) : "-";
+                    medType = "部分中介效果 (Partial Mediation)";
+                    medDetail = `投入中介變項【${mName}】後，【${xName}】對【${yName}】之直接效果雖仍達顯著（c' = ${cPrime.toFixed(3)}, p = ${formatPValue(pCPrime)}），但其影響係數已由 ${c.toFixed(3)} 下降至 ${cPrime.toFixed(3)}，顯示【${mName}】具有「部分中介」效果（中介效果約佔總效果之 ${propPct}%）`;
+                } else {
+                    medType = "顯著間接效果 (遮掩/不一致中介)";
+                    medDetail = `間接效果達顯著水準，且直接效果與間接效果方向不一致或直接效果增強，呈現統計上之遮掩效果（Suppression Effect）`;
+                }
+            } else {
+                medDetail = `由於路徑 a（p = ${formatPValue(pA)}）、路徑 b（p = ${formatPValue(pB)}）或 Sobel 檢定（Z = ${sobelZ.toFixed(2)}, p = ${formatPValue(sobelP)}）未同時達 .05 顯著水準，顯示【${mName}】在【${xName}】與【${yName}】之間不具顯著之中介效果`;
+            }
+
+            // --- 產出 APA 7th 學術報表 ---
+            // 表1：中介效果階層迴歸表
+            let html = `<div class="table-title">表4.${globalTableIndex++} 【${mName}】在【${xName}】與【${yName}】間之中介效果迴歸分析摘要表 (N=${n})</div>`;
+            html += `<table class="academic-table"><thead><tr><th>迴歸模式 (依變項)</th><th>預測變項</th><th>未標準化係數 (B)</th><th>標準誤 (SE)</th><th>標準化係數 (β)</th><th>t 值</th><th>p 值</th><th>模型適配度</th></tr></thead><tbody>`;
+
+            html += `<tr><td style="text-align:left;">模式一：總效果 (${yName})</td><td style="text-align:left;">${xName} (路徑 c)</td><td>${c.toFixed(3)}</td><td>${seC.toFixed(3)}</td><td>${formatFloatAPA(betaC, 3)}</td><td>${tC.toFixed(2)}${getStars(pC)}</td><td>${formatPValue(pC)}</td><td>R² = ${formatFloatAPA(modC.r2, 3)}<br>F = ${modC.fStat.toFixed(2)}${getStars(modC.pF)}</td></tr>`;
+            html += `<tr><td style="text-align:left;">模式二：中介路徑 (${mName})</td><td style="text-align:left;">${xName} (路徑 a)</td><td>${a.toFixed(3)}</td><td>${seA.toFixed(3)}</td><td>${formatFloatAPA(betaA, 3)}</td><td>${tA.toFixed(2)}${getStars(pA)}</td><td>${formatPValue(pA)}</td><td>R² = ${formatFloatAPA(modA.r2, 3)}<br>F = ${modA.fStat.toFixed(2)}${getStars(modA.pF)}</td></tr>`;
+            html += `<tr><td rowspan="2" style="text-align:left; vertical-align:middle;">模式三：中介檢驗 (${yName})</td><td style="text-align:left;">${xName} (路徑 c')</td><td>${cPrime.toFixed(3)}</td><td>${seCPrime.toFixed(3)}</td><td>${formatFloatAPA(betaCPrime, 3)}</td><td>${tCPrime.toFixed(2)}${getStars(pCPrime)}</td><td>${formatPValue(pCPrime)}</td><td rowspan="2" style="vertical-align:middle;">R² = ${formatFloatAPA(modB.r2, 3)}<br>F = ${modB.fStat.toFixed(2)}${getStars(modB.pF)}</td></tr>`;
+            html += `<tr><td style="text-align:left;">${mName} (路徑 b)</td><td>${b.toFixed(3)}</td><td>${seB.toFixed(3)}</td><td>${formatFloatAPA(betaB, 3)}</td><td>${tB.toFixed(2)}${getStars(pB)}</td><td>${formatPValue(pB)}</td></tr>`;
+            html += `</tbody></table><div class="table-note">註：* p < .05, ** p < .01, *** p < .001。</div>`;
+
+            // 表2：效果量拆解與 Sobel Test 摘要表
+            const propText = (isIndirectSig && Math.abs(c) > 1e-6 && c * indirectB > 0) ? `${((indirectB / c) * 100).toFixed(1)}%` : "-";
+            html += `<div class="table-title" style="margin-top: 18pt;">表4.${globalTableIndex++} 中介效果拆解與 Sobel 檢定摘要表</div>`;
+            html += `<table class="academic-table"><thead><tr><th>效果類型</th><th>未標準化效果值 (B)</th><th>標準誤 (SE)</th><th>標準化效果值 (β)</th><th>檢定統計量 (t / Z)</th><th>p 值</th><th>效果比例</th></tr></thead><tbody>`;
+            html += `<tr><td style="text-align:left;">總效果 (Total Effect, c)</td><td>${c.toFixed(3)}</td><td>${seC.toFixed(3)}</td><td>${formatFloatAPA(betaC, 3)}</td><td>t = ${tC.toFixed(2)}${getStars(pC)}</td><td>${formatPValue(pC)}</td><td>100.0%</td></tr>`;
+            html += `<tr><td style="text-align:left;">直接效果 (Direct Effect, c')</td><td>${cPrime.toFixed(3)}</td><td>${seCPrime.toFixed(3)}</td><td>${formatFloatAPA(betaCPrime, 3)}</td><td>t = ${tCPrime.toFixed(2)}${getStars(pCPrime)}</td><td>${formatPValue(pCPrime)}</td><td>${propText !== '-' ? (100 - parseFloat(propText)).toFixed(1) + '%' : '-'}</td></tr>`;
+            html += `<tr><td style="text-align:left;"><strong>間接效果 (Indirect Effect, a×b)</strong></td><td><strong>${indirectB.toFixed(3)}</strong></td><td>${sobelSE.toFixed(3)}</td><td><strong>${formatFloatAPA(indirectBeta, 3)}</strong></td><td><strong>Z = ${sobelZ.toFixed(2)}${getStars(sobelP)}</strong></td><td><strong>${formatPValue(sobelP)}</strong></td><td><strong>${propText}</strong></td></tr>`;
+            html += `</tbody></table><div class="table-note">註：間接效果顯著性採用 Sobel Test (1982) 雙尾檢定；判定結果為【${medType}】。</div>`;
+
+            // 學術解讀段落
+            html += `<p style="text-indent: 2em; margin-top: 12pt; margin-bottom: 24pt; line-height: 1.5;">表 4.${globalTableIndex-2} 與表 4.${globalTableIndex-1} 依據 Baron 與 Kenny（1986）之中介檢驗程序及 Sobel 檢定，探討【${mName}】在【${xName}】對【${yName}】影響關係中之中介效果。首先，在模式一中，【${xName}】對【${yName}】之總效果為 B = ${c.toFixed(3)}（β = ${formatFloatAPA(betaC, 3)}, t = ${tC.toFixed(2)}, p = ${formatPValue(pC)}）；其次，在模式二中，【${xName}】對中介變項【${mName}】之路徑係數 a 為 ${a.toFixed(3)}（β = ${formatFloatAPA(betaA, 3)}, p = ${formatPValue(pA)}）；最後，在模式三同時納入【${xName}】與【${mName}】預測【${yName}】時，【${mName}】對【${yName}】之路徑係數 b 為 ${b.toFixed(3)}（β = ${formatFloatAPA(betaB, 3)}, p = ${formatPValue(pB)}）。進一步以 Sobel 檢定評估間接效果（a × b = ${indirectB.toFixed(3)}），得 Z = ${sobelZ.toFixed(2)}（p = ${formatPValue(sobelP)}）。綜合上述結果，${medDetail}。</p>`;
+
+            // --- 繪製中介效果路徑圖 (三角形架構) ---
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 760;
+                canvas.height = 400;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const posX = { x: 150, y: 295 };
+                const posM = { x: 380, y: 95 };
+                const posY = { x: 610, y: 295 };
+                const rx = 95, ry = 44;
+
+                const drawNode = (cx, cy, label, sublabel) => {
+                    ctx.shadowColor = 'rgba(0,0,0,0.22)';
+                    ctx.shadowBlur = 8;
+                    ctx.shadowOffsetX = 3;
+                    ctx.shadowOffsetY = 3;
+
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+                    const grad = ctx.createRadialGradient(cx - rx / 3, cy - ry / 3, 5, cx, cy, rx);
+                    grad.addColorStop(0, '#ffffff');
+                    grad.addColorStop(1, '#e2e8f0');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    ctx.shadowColor = 'transparent';
+                    ctx.lineWidth = 1.6;
+                    ctx.strokeStyle = '#334155';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.font = 'bold 20px "標楷體", "Times New Roman"';
+                    if (sublabel) {
+                        ctx.fillText(label, cx, cy - 10);
+                        ctx.fillStyle = '#b91c1c';
+                        ctx.font = 'bold 16px "Times New Roman"';
+                        ctx.fillText(sublabel, cx, cy + 16);
+                    } else {
+                        ctx.fillText(label, cx, cy);
+                    }
+                };
+
+                const drawArrow = (p1, p2, labelText, offsetX, offsetY) => {
+                    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                    const sx = p1.x + Math.cos(angle) * (rx + 4);
+                    const sy = p1.y + Math.sin(angle) * (ry + 4);
+                    const ex = p2.x - Math.cos(angle) * (rx + 12);
+                    const ey = p2.y - Math.sin(angle) * (ry + 12);
+
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy);
+                    ctx.lineTo(ex, ey);
+                    const head = 14;
+                    ctx.lineTo(ex - head * Math.cos(angle - Math.PI / 7), ey - head * Math.sin(angle - Math.PI / 7));
+                    ctx.moveTo(ex, ey);
+                    ctx.lineTo(ex - head * Math.cos(angle + Math.PI / 7), ey - head * Math.sin(angle + Math.PI / 7));
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+
+                    const mx = (sx + ex) / 2 + offsetX;
+                    const my = (sy + ey) / 2 + offsetY;
+                    ctx.font = 'bold 17px "Times New Roman"';
+                    const tw = ctx.measureText(labelText).width;
+                    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                    ctx.fillRect(mx - tw / 2 - 4, my - 11, tw + 8, 22);
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(labelText, mx, my);
+                };
+
+                drawArrow(posX, posM, `a = ${formatFloatAPA(betaA, 2)}${getStars(pA)}`, -48, -12);
+                drawArrow(posM, posY, `b = ${formatFloatAPA(betaB, 2)}${getStars(pB)}`, 48, -12);
+                drawArrow(posX, posY, `c' = ${formatFloatAPA(betaCPrime, 2)}${getStars(pCPrime)} (c = ${formatFloatAPA(betaC, 2)}${getStars(pC)})`, 0, -22);
+
+                drawNode(posX.x, posX.y, xName, "");
+                drawNode(posM.x, posM.y, mName, `R² = ${formatFloatAPA(modA.r2, 2)}`);
+                drawNode(posY.x, posY.y, yName, `R² = ${formatFloatAPA(modB.r2, 2)}`);
+
+                // 底部 Sobel 註記
+                ctx.fillStyle = '#334155';
+                ctx.font = '15px "Times New Roman", "標楷體"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`間接效果 (a×b) = ${indirectB.toFixed(3)}，Sobel Z = ${sobelZ.toFixed(2)}${getStars(sobelP)} (p = ${formatPValue(sobelP)}) 【${medType}】`, canvas.width / 2, 375);
+
+                const imgData = canvas.toDataURL('image/png');
+                if (typeof window.globalFigIndex === 'undefined') window.globalFigIndex = 1;
+                html += `<div class="table-title" style="margin-top: 16pt;">圖4.${window.globalFigIndex++} 【${mName}】中介效果路徑分析圖 (標準化係數 β)</div>`;
+                html += `<div style="text-align: center; margin-bottom: 24pt;"><img src="${imgData}" style="max-width: 100%; height: auto; border: 1px solid #ccc; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" alt="中介效果路徑圖" /></div>`;
+            } catch (e) {
+                console.error("繪製中介路徑圖失敗: ", e);
+            }
+
+            saveToHistory(html);
+            document.getElementById('prof-message').innerHTML = `中介效果分析完成！系統已依據 Baron & Kenny (1986) 階層迴歸程序與 Sobel Test 完成檢定，自動判別為「${medType}」，並繪製標準化路徑圖，可直接匯出至 Word 論文！`;
         }
 
         // 初始化
