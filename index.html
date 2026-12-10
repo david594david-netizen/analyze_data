@@ -74,6 +74,9 @@
                 <h1 class="text-xl font-bold tracking-wider">社會科學學術統計分析系統 <span class="text-sm font-normal text-slate-400 ml-2">南開科技大學長照系大衛林老師開發 (APA 7th & 南開格式)</span></h1>
             </div>
             <div class="flex gap-4">
+                <button onclick="openGuideModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded text-sm font-medium transition-colors shadow flex items-center gap-2">
+                    <i class="fa-solid fa-book-open"></i> 使用教學
+                </button>
                 <button onclick="exportToWord()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded text-sm font-medium transition-colors shadow flex items-center gap-2">
                     <i class="fa-solid fa-file-word"></i> 匯出所有分析至 Word
                 </button>
@@ -154,6 +157,144 @@
         </main>
     </div>
 
+    <!-- 新手操作教學彈出視窗 (Modal) -->
+    <div id="guide-modal" onclick="if(event.target === this) closeGuideModal()" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+            <!-- 視窗標題列 -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-book-open text-blue-400 text-xl"></i>
+                    <h2 class="text-lg font-bold tracking-wide">社會科學學術統計分析系統 — 新手快速上手操作手冊</h2>
+                </div>
+                <button onclick="closeGuideModal()" class="text-slate-400 hover:text-white transition-colors text-xl px-2 py-1 rounded" title="關閉視窗">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 視窗內容區 (可捲動) -->
+            <div class="p-6 overflow-y-auto space-y-6 text-slate-700 text-sm leading-relaxed">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r text-slate-700">
+                    歡迎使用「社會科學學術統計分析系統（大衛林老師指導版）」。本系統專為問卷調查研究設計，內建嚴格的統計防呆機制，並能直接產出符合 <strong>APA 第七版</strong> 與 <strong>南開格式</strong>（三線表、無前導 0 數值、論文口吻解讀與路徑圖）的 Word 報表。只要跟著以下 <strong>4 大步驟</strong>，即使是統計新手也能快速完成完整的問卷資料分析！
+                </div>
+
+                <!-- 步驟一 -->
+                <section>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">步驟一</span> 事前準備（整理您的 CSV 問卷檔）
+                    </h3>
+                    <ul class="list-disc pl-6 space-y-1.5">
+                        <li><strong>第一列必須為標題列</strong>：每一欄的第一格需寫明變數名稱（例如：<code class="bg-slate-100 px-1.5 py-0.5 rounded">性別</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">年齡</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">滿意度1</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">滿意度2</code>）。</li>
+                        <li><strong>人口學變項（背景資料）</strong>：可直接保留中文類別文字（例如：<code class="bg-slate-100 px-1.5 py-0.5 rounded">男</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">女</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">大學</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">研究所</code>），系統會自動統計次數。</li>
+                        <li><strong>量表題項（李克特量表）</strong>：必須為<strong>純數字</strong>（例如：<code class="bg-slate-100 px-1.5 py-0.5 rounded">1</code> 到 <code class="bg-slate-100 px-1.5 py-0.5 rounded">5</code> 分），請勿夾雜文字或單位。</li>
+                        <li><strong>另存為 CSV 檔</strong>：在 Google 試算表點選「檔案 → 下載 → 逗號分隔值 (.csv)」，或於 Excel 另存為 <strong>CSV UTF-8 (逗號分隔)</strong> 格式，以避免中文亂碼。</li>
+                    </ul>
+                </section>
+
+                <!-- 步驟二 -->
+                <section>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">步驟二</span> 匯入資料與變數設定（最關鍵的一步！）
+                    </h3>
+                    <ol class="list-decimal pl-6 space-y-2">
+                        <li><strong>上傳檔案</strong>：點擊畫面中藍色的虛線框「點擊此處上傳問卷 CSV 檔案」，選取您準備好的 <code class="bg-slate-100 px-1.5 py-0.5 rounded">.csv</code> 檔案。</li>
+                        <li><strong>設定人口學變數</strong>：勾選所有屬於受訪者基本資料的欄位（如性別、年齡、教育程度等），點擊藍色的「<strong>儲存人口學設定</strong>」。系統會將這些類別變數隔離，避免在後續統計中誤把類別變數拿來計算平均數。</li>
+                        <li><strong>定義研究構面</strong>：在題項清單中按住 <kbd class="bg-slate-200 px-1.5 py-0.5 rounded text-xs font-mono">Ctrl</kbd>（Mac 按 <kbd class="bg-slate-200 px-1.5 py-0.5 rounded text-xs font-mono">Cmd</kbd>）<strong>複選</strong>同一構面的題目，輸入構面名稱（如：<code class="bg-slate-100 px-1.5 py-0.5 rounded">整體滿意度</code>），再點擊綠色的「<strong>建立構面並計算平均</strong>」。重複此動作直到所有構面皆建立完成。</li>
+                    </ol>
+                </section>
+
+                <!-- 步驟三 -->
+                <section>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                        <span class="bg-blue-600 text-white text-xs px-2 py-0.5 rounded-full">步驟三</span> 依序執行各項統計分析
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-shield-halved mr-1"></i> 1. 預試與信效度分析</h4>
+                            <ul class="list-disc pl-5 space-y-1 text-xs">
+                                <li><strong>項目分析 (鑑別度)</strong>：自動切分前後 27% 高低分組，檢驗各題項臨界比 (CR 值) 是否達顯著 (p &lt; .05)。</li>
+                                <li><strong>因素分析 (效度檢驗)</strong>：產出 KMO 與 Bartlett 球形檢定，並以主成分分析與 Varimax 最大變異法轉軸檢驗建構效度。</li>
+                                <li><strong>信度分析 (Cronbach's α)</strong>：一次產出各別構面與總量表之內部一致性信度（建議達 .70 以上）。</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                            <h4 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-users mr-1"></i> 2. 現況分析（敘述性統計）</h4>
+                            <ul class="list-disc pl-5 space-y-1 text-xs">
+                                <li><strong>樣本分析 (人口學)</strong>：一鍵產出所有人口學變項的次數分配與百分比報表。</li>
+                                <li><strong>各題項描述性統計</strong>：計算各構面內每個題項之平均數 (M) 與標準差 (SD)，並自動由高至低排序。</li>
+                                <li><strong>各構面現況分析</strong>：產出各研究構面的整體平均數與標準差總覽。</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 md:col-span-2">
+                            <h4 class="font-bold text-blue-800 mb-2"><i class="fa-solid fa-chart-line mr-1"></i> 3. 推論統計（差異、關聯與因果模型）</h4>
+                            <ul class="list-disc pl-5 space-y-1 text-xs">
+                                <li><strong>t 檢定（限 2 個類別人口學 × 構面）</strong>：自動執行 Levene 變異數同質性檢定，並依結果自動採用正確的 t 值解讀。</li>
+                                <li><strong>ANOVA（限 3 個以上類別人口學 × 構面）</strong>：若整體 F 檢定達顯著，自動依 Levene 檢定結果採用 Scheffé 法或 Dunnett T3 法進行事後兩兩比較。</li>
+                                <li><strong>相關性分析</strong>：計算兩個構面間之 Pearson 相關係數 (r)，檢驗正向或負向線性關聯。</li>
+                                <li><strong>多元迴歸分析</strong>：複選多個自變項預測單一依變項，產出迴歸摘要表並繪製迴歸路徑分析圖。</li>
+                                <li><strong>調節作用 (Moderation)</strong>：自動執行平均數中心化，產出階層迴歸表 (含 ΔR² 與 ΔF)、簡單斜率檢定表與調節交互作用圖。</li>
+                                <li><strong>中介效果 (Mediation)</strong>：依 Baron &amp; Kenny (1986) 程序與 Sobel Test 檢定間接效果，自動判別完全/部分/無顯著中介，並繪製三角形中介路徑圖。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 步驟四 -->
+                <section>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                        <span class="bg-emerald-600 text-white text-xs px-2 py-0.5 rounded-full">步驟四</span> 一鍵匯出所有報表至 Word
+                    </h3>
+                    <p>系統具備<strong>自動累積紀錄</strong>功能，您執行的每一張報表、圖表與文字解讀都會依序編號（表 4.1、表 4.2、圖 4.1...）並暫存。完成所有分析後，點擊右上角綠色的「<strong>匯出所有分析至 Word</strong>」按鈕，即可下載已完成南開論文邊界、字體與三線表排版的 <code class="bg-slate-100 px-1.5 py-0.5 rounded">論文統計分析報表.doc</code> 檔案。</p>
+                </section>
+
+                <!-- FAQ -->
+                <section>
+                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-question text-amber-500"></i> 新手常見問題排解 (FAQ)
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse border border-slate-200 text-xs">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="border border-slate-200 p-2.5 font-bold w-1/3">遇到的狀況</th>
+                                    <th class="border border-slate-200 p-2.5 font-bold">原因與解決方法</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="border border-slate-200 p-2.5 font-medium">跑 t 檢定時跳出錯誤？</td>
+                                    <td class="border border-slate-200 p-2.5">t 檢定自變項必須「剛好為 2 個類別」（如男、女）。若超過 2 類或有錯字類別，請改用 <strong>ANOVA</strong> 或清理 CSV 檔。</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-200 p-2.5 font-medium">跑 ANOVA 時跳出錯誤？</td>
+                                    <td class="border border-slate-200 p-2.5">ANOVA 自變項必須「大於等於 3 個類別」。若僅有 2 個類別，請改用 <strong>t 檢定</strong>。</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-200 p-2.5 font-medium">建立構面提示與人口學衝突？</td>
+                                    <td class="border border-slate-200 p-2.5">該題項已被勾選為人口學變數。請回步驟一取消該欄位勾選並重新儲存，再建立構面。</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-200 p-2.5 font-medium">因素分析或迴歸無法執行？</td>
+                                    <td class="border border-slate-200 p-2.5">請檢查：(1) 有效樣本數是否大於題項數；(2) 題項是否含非數字文字；(3) 是否有完全相同或標準差為 0 的欄位。</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-200 p-2.5 font-medium">想清除舊報表紀錄重新開始？</td>
+                                    <td class="border border-slate-200 p-2.5">回到「匯入與變數設定」重新上傳一次 CSV 檔，系統就會自動清空所有歷史報表與編號。</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 視窗底部按鈕 -->
+            <div class="bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end flex-shrink-0">
+                <button onclick="closeGuideModal()" class="bg-slate-800 hover:bg-slate-700 text-white px-6 py-2 rounded text-sm font-medium transition-colors shadow">
+                    我知道了，開始使用
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- 狀態變數 ---
         let rawData = [];
@@ -172,6 +313,22 @@
             document.getElementById('error-alert').classList.remove('hidden');
             setTimeout(() => { document.getElementById('error-alert').classList.add('hidden'); }, 5000);
         }
+
+        // --- 使用教學彈出視窗控制 ---
+        function openGuideModal() {
+            document.getElementById('guide-modal').classList.remove('hidden');
+        }
+
+        function closeGuideModal() {
+            document.getElementById('guide-modal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('guide-modal');
+                if (modal && !modal.classList.contains('hidden')) closeGuideModal();
+            }
+        });
 
         // --- APA 7th 數值格式化工具 ---
         // 小於 1 且大於 -1 的數值，省略前導 0 (如 0.045 -> .045, -0.23 -> -.23)
